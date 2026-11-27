@@ -1190,9 +1190,14 @@ def get_post_proc_elements(flow):
         "name": flow.gst_post_sink_name,
     }
 
+    # A non-live appsrc pushes its first frame while the pipeline prerolls,
+    # before it has a clock, so do-timestamp cannot stamp it. The encoder
+    # turns that frame into the first IDR and the muxer drops it for having
+    # no timestamp, which leaves a file of P-frames that decode green. Every
+    # encoded file output therefore needs a live appsrc.
     for o in flow.outputs:
         sink_ext = os.path.splitext(o.sink)[1]
-        if(sink_ext == ".mov" or sink_ext == ".mp4"):
+        if sink_ext in (".mov", ".mp4", ".mkv"):
             property["is-live"] = True
             break
 
